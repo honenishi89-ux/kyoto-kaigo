@@ -34,6 +34,7 @@ h1{font-size:clamp(26px,6vw,40px);font-weight:900;line-height:1.1;margin:0 0 4px
 #tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #tools button{min-height:46px;border:2px solid #fff;border-radius:5px;background:none;color:#fff;font-weight:700;padding:6px 14px}
 #tools button[aria-pressed=true]{background:#fff;color:#1c2f7c}
+#newk{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding:10px;border:2px dashed rgba(255,255,255,.5);border-radius:5px}#newk p{width:100%;margin:0 0 2px;font-size:14px;font-weight:700}#newk button{min-height:40px;border:1px solid #fff;border-radius:20px;background:none;color:#fff;font-weight:700;font-size:15px;padding:4px 12px}#newk button[aria-pressed=true]{background:#fff;color:#1c2f7c}.nkd{font-size:14px;font-weight:700;color:var(--red)}
 @media(max-width:700px){#wards{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#wards button{height:112px;font-size:17px}}
 
 main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:32px;padding-block:24px 48px;align-items:start}
@@ -69,6 +70,7 @@ h3{font-size:15px;font-weight:700;color:var(--sub);margin:16px 0 4px}
 #cat summary{display:flex;align-items:center;justify-content:space-between;min-height:54px;border:2px solid var(--link);border-radius:5px;padding:6px 14px;font-weight:900;cursor:pointer;gap:10px}#cat summary span{color:var(--link);font-size:15px;flex:none}}
 
 #gone{border-top:3px solid var(--line);padding-block:20px 32px}#gone ul{list-style:none;margin:0;padding:0}#gone li{border-bottom:1px solid var(--line);padding:10px 0}#gone strong{font-size:18px;font-weight:900}#gone .mm{white-space:pre-wrap;background:var(--soft);border-radius:5px;padding:8px 10px;margin:6px 0}#gone button{min-height:44px;border:0;background:none;color:var(--link);text-decoration:underline;padding:0}
+#about-new{border-top:3px solid var(--line);padding-block:12px 24px}#about-d summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;cursor:pointer;list-style:none}#about-d summary::-webkit-details-marker{display:none}#about-d summary h2{margin:0}#about-d h2 .nb{vertical-align:3px;margin-right:6px}#about-d .tg{flex:none;color:var(--link);font-weight:700;font-size:15px;border:2px solid var(--link);border-radius:5px;padding:4px 12px}#about-d .tg::after{content:"開く ▼"}#about-d[open] .tg::after{content:"閉じる ▲"}#about-new dl{margin:8px 0 12px}#about-new dt{font-weight:900;margin-top:12px}#about-new dt::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:2px}#about-new dd{margin:2px 0 0 18px;color:var(--sub);font-size:15px}
 footer{background:var(--soft);padding-block:28px max(40px,env(safe-area-inset-bottom));font-size:15px}footer p{margin:0 0 8px;max-width:46em}footer a{color:var(--link);font-weight:700}
 </style></head><body>
 <header><div class="w"><h1>介護施設さがし</h1><p id="area">京都市・向日市・長岡京市</p>
@@ -76,6 +78,7 @@ footer{background:var(--soft);padding-block:28px max(40px,env(safe-area-inset-bo
 <div id="wards" role="group" aria-label="地域で絞り込む"></div>
 <input id="q" type="search" placeholder="施設名・町名・電話番号で探す" aria-label="施設名・町名・電話番号で探す" enterkeyhint="search">
 <div id="tools"><button id="near" aria-pressed="false">現在地から近い順</button><button id="unv" aria-pressed="false">未訪問だけ</button><button id="newo" aria-pressed="false" hidden>新規だけ</button></div>
+<div id="newk" hidden></div>
 </div></header>
 
 <div class="w"><div id="news" role="status" hidden></div></div>
@@ -84,6 +87,17 @@ footer{background:var(--soft);padding-block:28px max(40px,env(safe-area-inset-bo
 <section><h2 id="count" aria-live="polite"></h2><p id="msg" role="status"></p><ul id="list"></ul><div id="empty" hidden></div><button id="more" hidden>続きを表示</button></section>
 </main>
 
+<div class="w"><section id="about-new" hidden><details id="about-d"><summary><h2><span class="nb">新規</span>の印について</h2><span class="tg"></span></summary>
+<p>「新規」は、前回のデータになく、今回のデータで新しく載った事業所に付いています(<span id="about-dates"></span>)。印は次のデータ更新まで表示されます。</p>
+<p>「新規だけ」を押すと、次の種類で絞り込めます。</p>
+<dl>
+<dt>新しく開設</dt><dd>過去のデータに一度も載っていない事業所です。新しく開設された可能性が高い事業所です。</dd>
+<dt>新しいサービス</dt><dd>前からある事業所や同じ運営元が、新しく始めたサービスです。<br>例: 訪問看護の事業所が、同じ場所で訪問介護も始めた。</dd>
+<dt>番号・種類・名前が変わった</dt><dd>前からある事業所で、事業所番号・サービスの種類・名前のどれかが変わったものです。地域の外から移ってきた事業所も含みます。<br>例: 地域密着型のデイサービスから、通常のデイサービスに変わった。</dd>
+<dt>再び掲載</dt><dd>以前は載っていて、一度載らなくなり、また載った事業所です。</dd>
+</dl>
+<p class="ad">種類は、厚生労働省の過去のデータと照らし合わせて自動で分けています。実際の開設時期などは、各事業所にご確認ください。</p>
+</details></section></div>
 <div class="w"><section id="gone" hidden></section></div>
 
 <footer><div class="w">
@@ -107,7 +121,8 @@ const W=['北区','上京区','左京区','中京区','東山区','山科区','�
 const place=w=>(w.endsWith('区')?'京都市':'京都府')+w;
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
 nk=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s\-ー‐−―()]/g,'');
-let S=[],rows=[],ward='',svc=-1,lim=100,here=null,onlyUnv=false,onlyNew=false,NEW=new Set();
+let S=[],rows=[],ward='',svc=-1,lim=100,here=null,onlyUnv=false,onlyNew=false,NEW=new Set(),NK={},nkSel='';
+const KL={open:'新しく開設',svc:'新しいサービス',chg:'番号・種類・名前が変わった',back:'再び掲載'};
 
 // 訪問記録(この端末の localStorage にだけ保存)
 const VK='kyoto-kaigo-visits';let V={};try{V=JSON.parse(localStorage.getItem(VK)||'{}')}catch{}
@@ -123,14 +138,14 @@ const url=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURICompone
 const km=r=>r.km==null?'':`<span class="km">約${r.km<1?Math.round(r.km*1000/10)*10+'m':r.km.toFixed(1)+'km'}</span>`;
 
 const item=r=>{const v=V[r.id]||{};return`<li data-id="${E(r.id)}"><a class="m" href="${E(url(r))}" target="_blank" rel="noopener"><strong>${E(r.n)}</strong><span class="ad">${E(r.w+' '+r.a)}</span><em>地図</em></a>
-<div class="t">${NEW.has(r.id)?'<span class="nb">新規</span>':''}${km(r)}${r.t?`<a href="tel:${E(r.t.replace(/[^\d+]/g,''))}">${E(r.t)}</a>`:''}<span class="sv">${E(S[r.s]?.n||'')}${r.cap&&CAP.has(r.c)?' 定員'+E(r.cap)+'名':''}</span><span class="vbw">${badge(r)}</span></div>
+<div class="t">${NEW.has(r.id)?'<span class="nb">新規</span>'+(NK[r.id]?`<span class="nkd">${KL[NK[r.id]]}</span>`:''):''}${km(r)}${r.t?`<a href="tel:${E(r.t.replace(/[^\d+]/g,''))}">${E(r.t)}</a>`:''}<span class="sv">${E(S[r.s]?.n||'')}${r.cap&&CAP.has(r.c)?' 定員'+E(r.cap)+'名':''}</span><span class="vbw">${badge(r)}</span></div>
 <details class="rec"><summary>訪問記録${v.m?'(メモあり)':''}</summary><div class="f">
 <label><input type="checkbox" data-k="v"${v.v?' checked':''}>訪問済み</label>
 <label>訪問日 <input type="date" data-k="d" value="${E(v.d||'')}"></label>
 <textarea data-k="m" placeholder="メモ(このスマホにだけ保存)" aria-label="メモ">${E(v.m||'')}</textarea></div></details></li>`};
 
 const draw=()=>{const q=$('q').value.trim().split(/\s+/).map(nk).filter(Boolean),
- m=rows.filter(r=>q.every(x=>r.k.includes(x))&&(!onlyUnv||!V[r.id]?.v)&&(!onlyNew||NEW.has(r.id))),
+ m=rows.filter(r=>q.every(x=>r.k.includes(x))&&(!onlyUnv||!V[r.id]?.v)&&(!onlyNew||NEW.has(r.id)&&(!nkSel||NK[r.id]===nkSel))),
  inS=r=>svc<0||r.s===svc,inW=r=>!ward||r.w===ward,hit=m.filter(r=>inS(r)&&inW(r));
  $('wards').innerHTML=['',...W].map(w=>`<button data-w="${w}" aria-pressed="${w===ward}"><b>${w||'全域'}</b><span>${m.filter(r=>inS(r)&&(!w||r.w===w)).length}</span></button>`).join('');
  const b=(i,n)=>{const has=i<0||rows.some(r=>r.s===i);return`<button class="s${has?'':' no'}" data-s="${i}" aria-pressed="${i===svc}"><span>${E(n)}</span><i>${has?m.filter(r=>inW(r)&&(i<0||r.s===i)).length:'0件'}</i></button>`};
@@ -147,7 +162,11 @@ const narrow=matchMedia('(max-width:800px)'),fit=()=>{$('cat').open=!narrow.matc
 $('svc').onclick=e=>{const b=e.target.closest('button');if(b){svc=+b.dataset.s;lim=100;draw();if(narrow.matches){$('cat').open=false;$('cat').scrollIntoView()}else $('svc').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('q').oninput=()=>{lim=100;draw()};$('more').onclick=()=>{lim+=100;draw()};
 $('unv').onclick=e=>{onlyUnv=!onlyUnv;e.currentTarget.setAttribute('aria-pressed',onlyUnv);lim=100;draw()};
-const setNew=v=>{onlyNew=v;$('newo').setAttribute('aria-pressed',v);lim=100;draw()};
+const setNew=v=>{onlyNew=v;nkSel='';$('newo').setAttribute('aria-pressed',v);drawK();lim=100;draw()};
+// 新規の種類で絞り込むボタン(種類分けのデータがある時だけ)
+const drawK=()=>{const c={};for(const id of NEW)if(NK[id])c[NK[id]]=(c[NK[id]]||0)+1;const ks=Object.keys(KL).filter(k=>c[k]);
+ $('newk').hidden=!onlyNew||!ks.length;$('newk').innerHTML='<p>新規の種類で絞り込む</p>'+[['',`すべて ${NEW.size}`],...ks.map(k=>[k,`${KL[k]} ${c[k]}`])].map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===nkSel}">${l}</button>`).join('')};
+$('newk').onclick=e=>{const b=e.target.closest('button');if(b){nkSel=b.dataset.k;drawK();lim=100;draw()}};
 $('newo').onclick=()=>setNew(!onlyNew);
 
 // 現在地から近い順(許可されない時は区の順のまま)
@@ -189,7 +208,8 @@ fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);re
  const byId=new Map(rows.map(r=>[r.id,r]));let ch=false;
  for(const[id,v]of Object.entries(V)){const r=byId.get(id);if(r){const i=info(r);if(JSON.stringify(v.i)!==JSON.stringify(i)){v.i=i;ch=true}}}
  if(ch)saveV();drawGone(byId);
- NEW=new Set(d.new_ids||[]);$('newo').hidden=!NEW.size;
+ NEW=new Set(d.new_ids||[]);NK=d.new_kind||{};
+ $('about-new').hidden=!NEW.size;$('about-dates').textContent=d.prev_asof?`前回 ${d.prev_asof} → 今回 ${d.asof}`:`今回 ${d.asof}`;$('newo').hidden=!NEW.size;
  // 更新のお知らせ: 前に開いた時とデータ時点が変わっていたら、このスマホで1回だけ表示する
  const SK='kyoto-kaigo-seen-asof';let seen=null;try{seen=localStorage.getItem(SK);localStorage.setItem(SK,d.asof)}catch{}
  if(seen&&seen!==d.asof){$('news').innerHTML=`<p><b>データを新しくしました</b>(${E(seen)} → ${E(d.asof)})</p>`+(NEW.size?`<p>新しく載った事業所 ${NEW.size}件に「新規」の印を付けています。</p>`:'')+`<div class="b">${NEW.size?'<button data-a="new">新規だけ見る</button>':''}<button data-a="close">閉じる</button></div>`;$('news').hidden=false}

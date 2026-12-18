@@ -81,29 +81,32 @@ def page_text(page_html):
     return unicodedata.normalize("NFKC", re.sub(r"\s+", "", html.unescape(t)))
 
 
-def find_links(page_html):
-    """いちばん新しい時点の見出しの下にある、サービスごとのCSV(またはZIP)のリンクと名前を集める。
+def find_releases(page_html):
+    """ページにある時点ごとのファイル一覧を、新しい順に [(時点, {コード: (URL, 名前)}), …] で返す。
     ファイル名は時点によって jigyosho_110_… だったり 001528432.csv だったりするので、
-    サービスのコードはリンクの文字(例:「110_訪問介護［15.4MB］」)から読む。
-    次の時点の見出しが出てきたところで止める(古い時点のファイルを混ぜないため)。"""
+    サービスのコードはリンクの文字(例:「110_訪問介護［15.4MB］」)から読む。"""
     start = page_html.find("公表データ")
     tokens = re.findall(
         r'(\d{4}年\s*[0-9０-９]+月末時点)|<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>',
         page_html[max(start, 0):], re.S)
-    links, seen_heading = {}, False
+    releases = []
     for heading, href, label in tokens:
         if heading:
-            if seen_heading:
-                break
-            seen_heading = True
+            releases.append((page_text(heading), {}))
             continue
-        if not seen_heading or not re.search(r"\.(csv|zip)$", href, re.I):
+        if not releases or not re.search(r"\.(csv|zip)$", href, re.I):
             continue
         m = re.match(r"(\d{3})_(.*)", page_text(label))
-        if m and m.group(1) not in links:
+        if m and m.group(1) not in releases[-1][1]:
             name = re.sub(r"［.*$|\[.*$", "", m.group(2))
-            links[m.group(1)] = (urllib.parse.urljoin(PAGE, html.unescape(href)), name)
-    return links
+            releases[-1][1][m.group(1)] = (urllib.parse.urljoin(PAGE, html.unescape(href)), name)
+    return [r for r in releases if r[1]]
+
+
+def find_links(page_html):
+    """いちばん新しい時点のファイル一覧。"""
+    rel = find_releases(page_html)
+    return rel[0][1] if rel else {}
 
 
 def find_asof(page_html):
@@ -198,11 +201,85 @@ def extract(code, text):
     return total, kyoto_raw, svc_name, out
 
 
+# ---- 「新規」の種類分け ----------------------------------------------------
+# 新しく載った事業所を、厚労省の過去の時点のデータと照らし合わせて4つに分ける。
+#   open: 新しく開設 / svc: 新しいサービス / chg: 番号・種類・名前が変わった / back: 再び掲載
+def _key(s):
+    return re.sub(r"[\s・()（）]", "", norm(s)).lower()
+
+
+def _tel(s):
+    return re.sub(r"\D", "", norm(s))
+
+
+def scan_history(releases, targets):
+    """過去の時点のCSVを全国分読み、対象の事業所と番号・名前・電話番号が同じ行だけ集める。"""
+    nos = {r[8] for r in targets}
+    names = {_key(r[2]) for r in targets}
+    tels = {_tel(r[4]) for r in targets if _tel(r[4])}
+    hits = []
+    for asof, files in releases:
+        print(f"  過去のデータ {asof} を照合中…")
+        for code, (url, _) in sorted(files.items()):
+            rows = list(csv.reader(io.StringIO(csv_text(get(url), url))))
+            h = rows[0]
+            C = {k: col(h, *n) for k, n in {"pref": ("都道府県名",), "city": ("市区町村名",),
+                 "name": ("事業所名", "事業所名称"), "tel": ("電話番号",), "no": ("事業所番号",)}.items()}
+            g = lambda r, k: (r[C[k]] if 0 <= C[k] < len(r) else "")
+            for r in rows[1:]:
+                no, nm, tel = norm(g(r, "no")), _key(g(r, "name")), _tel(g(r, "tel"))
+                if no in nos or nm in names or (tel and tel in tels):
+                    hits.append({"asof": asof, "code": code, "no": no, "name": nm, "tel": tel,
+                                 "area": area_of(norm(g(r, "pref")), norm(g(r, "city"))) is not None})
+    return hits
+
+
+def classify(r, hits):
+    code, name, tel, no = r[0], _key(r[2]), _tel(r[4]), r[8]
+    same_no = [h for h in hits if h["no"] == no]
+    if any(h["code"] == code and h["area"] for h in same_no):
+        return "back"   # 同じ番号・同じサービスで、以前この地域に載っていた
+    if any(h["code"] == code for h in same_no):
+        return "chg"    # 同じ番号・同じサービスで、地域の外から移ってきた
+    if same_no:
+        return "svc"    # 同じ番号の事業所が、別のサービスを前からしていた
+    local = [h for h in hits if h["area"]]
+    if any(h["code"] == code and (h["name"] == name or (tel and h["tel"] == tel)) for h in local):
+        return "chg"    # 同じサービスで、名前か電話番号が同じ事業所が前からある(番号が変わった)
+    if any(h["name"] == name for h in local):
+        return "chg"    # 同じ名前の事業所が別の種類で前からある(種類が変わった)
+    if tel and any(h["tel"] == tel for h in local):
+        return "svc"    # 電話番号が同じ事業所(同じ運営元)が、別のサービスを前からしていた
+    return "open"       # 過去のデータに見当たらない
+
+
+def kinds_for(data, page):
+    """data の new_ids について種類を決める。比べるのは data の時点より前の時点すべて。"""
+    news = [r for r in data["rows"] if f"{r[0]}:{r[8]}" in set(data.get("new_ids", []))]
+    if not news:
+        return {}
+    rel = find_releases(page)
+    names = [a for a, _ in rel]
+    older = rel[names.index(data["asof"]) + 1:] if data["asof"] in names else rel[1:]
+    hits = scan_history(older, news)
+    return {f"{r[0]}:{r[8]}": classify(r, hits) for r in news}
+
+
+KIND_NAMES = {"open": "新しく開設", "svc": "新しいサービス", "chg": "番号・種類・名前が変わった", "back": "再び掲載"}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true", help="ダウンロード済みのCSVだけで作る")
     ap.add_argument("--force", action="store_true", help="データ時点が同じでもダウンロードし直す")
+    ap.add_argument("--reclassify", action="store_true", help="今の data.json の「新規」の種類分けだけをやり直す")
     args = ap.parse_args()
+    if args.reclassify:
+        data = json.loads(OUT.read_text("utf-8"))
+        data["new_kind"] = kinds_for(data, decode(get(PAGE)))
+        OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
+        print(Counter(KIND_NAMES[k] for k in data["new_kind"].values()))
+        return
     CACHE.mkdir(parents=True, exist_ok=True)
     meta_file = CACHE / "meta.json"
 
@@ -268,8 +345,12 @@ def main():
         data["prev_asof"] = old.get("asof", "")
         data["new_ids"] = sorted(rid(r) for r in rows if rid(r) not in before)
         data["gone"] = len(before - {rid(r) for r in rows})
+        try:  # 種類分けに失敗しても、データの更新そのものは止めない(印は「新規」だけになる)
+            data["new_kind"] = kinds_for(data, page if not args.offline else decode(get(PAGE)))
+        except Exception as e:
+            print(f"注意: 「新規」の種類分けができませんでした({e})", file=sys.stderr)
     else:  # 同じ時点の作り直しなら、前回の比較結果をそのまま引き継ぐ
-        for k in ("prev_asof", "new_ids", "gone"):
+        for k in ("prev_asof", "new_ids", "gone", "new_kind"):
             if k in old:
                 data[k] = old[k]
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -293,6 +374,9 @@ def main():
     lines += ["", "| 市 | 件数 |", "|---|--:|"] + [f"| {c} | {by_city.get(c, 0):,} |" for c in ["京都市"] + CITIES]
     if data.get("prev_asof"):
         lines += ["", f"前回({data['prev_asof']})から: 新しく載った事業所 {len(data['new_ids'])}件 / 載らなくなった事業所 {data['gone']}件"]
+        kc = Counter(data.get("new_kind", {}).values())
+        if kc:
+            lines += ["", "| 新規の種類 | 件数 |", "|---|--:|"] + [f"| {v} | {kc.get(k, 0)} |" for k, v in KIND_NAMES.items()]
     no_geo = sum(1 for r in rows if r[5] is None or r[6] is None)
     lines += ["", f"緯度経度がない施設: {no_geo}件(近い順の並べ替えでは最後に並びます)"]
     REPORT.write_text("\n".join(lines) + "\n", "utf-8")
