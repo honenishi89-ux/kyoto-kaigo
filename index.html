@@ -50,10 +50,10 @@ h3{font-size:15px;font-weight:700;color:var(--sub);margin:16px 0 4px}
 #msg{font-weight:700;color:var(--red);margin:0 0 8px}#msg:empty{display:none}
 #list{list-style:none;margin:0;padding:0}
 #list li{border-bottom:1px solid var(--line);padding:4px 0 10px}
-#list a.m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0 4px;color:inherit;text-decoration:none}
+#list .m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0 4px;color:inherit;text-decoration:none}
 #list strong{font-size:19px;font-weight:900;line-height:1.35}
 #list em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:700;font-size:15px;color:#fff;background:#c4122f;border-radius:5px;padding:10px 12px;line-height:1.2}
-#list a.m:hover strong{text-decoration:underline}
+#list a.nm{color:inherit;text-decoration:none}#list a.nm:hover strong{text-decoration:underline}#list a.mb{grid-row:1/3;grid-column:2;align-self:center;text-decoration:none}#list a.adl{color:var(--link);font-size:15px;text-decoration:underline;text-underline-offset:3px;justify-self:start;padding:2px 0}#list a.adl::before{content:"📍";margin-right:2px;text-decoration:none;display:inline-block}
 .ad,.sv{color:var(--sub);font-size:15px}
 .t{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center}
 .t a{color:var(--link);font-weight:700;padding:6px 0}
@@ -139,9 +139,11 @@ const dist=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,x=Math.sin(t(c-a)/2)**2+M
 const order=()=>{rows.forEach(r=>r.km=here&&r.lat!=null?dist(here[0],here[1],r.lat,r.lng):null);
  rows.sort(here?(a,b)=>(a.km??1e9)-(b.km??1e9):(a,b)=>W.indexOf(a.w)-W.indexOf(b.w)||a.n.localeCompare(b.n,'ja'))};
 const url=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.n+' '+place(r.w)+r.a);
+// 住所を押した時: 緯度経度の場所にピンを立てる(Googleに登録がない事業所でも場所が分かる)
+const purl=r=>'https://www.google.com/maps/search/?api=1&query='+(r.lat!=null?r.lat+','+r.lng:encodeURIComponent(place(r.w)+r.a));
 const km=r=>r.km==null?'':`<span class="km">約${r.km<1?Math.round(r.km*1000/10)*10+'m':r.km.toFixed(1)+'km'}</span>`;
 
-const item=r=>{const v=V[r.id]||{};return`<li data-id="${E(r.id)}"><a class="m" href="${E(url(r))}" target="_blank" rel="noopener"><strong>${E(r.n)}</strong><span class="ad">${E(r.w+' '+r.a)}</span><em>地図</em></a>
+const item=r=>{const v=V[r.id]||{};return`<li data-id="${E(r.id)}"><div class="m"><a class="nm" href="${E(url(r))}" target="_blank" rel="noopener"><strong>${E(r.n)}</strong></a><a class="adl" href="${E(purl(r))}" target="_blank" rel="noopener" aria-label="住所の場所を地図で開く">${E(r.w+' '+r.a)}</a><a class="mb" href="${E(url(r))}" target="_blank" rel="noopener"><em>地図</em></a></div>
 <div class="t">${NEW.has(r.id)?'<span class="nb">新規</span>'+(NK[r.id]?`<span class="nkd">${KL[NK[r.id]]}</span>`:''):''}${km(r)}${r.t?`<a href="tel:${E(r.t.replace(/[^\d+]/g,''))}">${E(r.t)}</a>`:''}<span class="sv">${E(S[r.s]?.n||'')}${r.cap&&CAP.has(r.c)?' 定員'+E(r.cap)+'名':''}</span><span class="vbw">${badge(r)}</span></div>
 <details class="rec"><summary>訪問記録${v.m?'(メモあり)':''}</summary><div class="f">
 <label><input type="checkbox" data-k="v"${v.v?' checked':''}>訪問済み</label>
