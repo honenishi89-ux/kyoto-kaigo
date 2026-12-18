@@ -1,0 +1,45 @@
+name: データの自動更新
+
+# 厚生労働省のオープンデータは年2回(6月末・12月末時点)、7月と1月ごろに公開される。
+# 公開日は毎回ちがうので、1・2・7・8月の毎週月曜 10:17(日本時間)に確認し、
+# 新しいデータが出ていれば取り込んで公開する。件数の照合が合わない時は公開しない(失敗としてメールが届く)。
+on:
+  schedule:
+    - cron: '17 1 * 1,2,7,8 1'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'データ時点が同じでもダウンロードし直す'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 厚労省のデータを確認して取り込む
+        run: python3 tools/update_data.py ${{ inputs.force && '--force' || '' }}
+      - name: 変わっていれば保存して公開する
+        run: |
+          if git diff --quiet -- data.json; then
+            echo "変更はありません。"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json tools/counts.md
+          ASOF=$(python3 -c "import json;print(json.load(open('data.json'))['asof'])")
+          git commit -m "データを自動更新(${ASOF})"
+          git push

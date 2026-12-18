@@ -14,6 +14,7 @@ data.json に書き出します。種類ごとの件数の照合表も作りま�
     tools/counts.md         … 種類ごとの件数の照合表
     tools/cache/*.csv       … ダウンロードしたCSV(Gitには入れない)
 
+新しいデータが出ていない時は、何もせずに終わります(--force で取り直し)。
 ダウンロード済みのCSVで作り直すだけなら:
     python3 tools/update_data.py --offline
 """
@@ -188,6 +189,7 @@ def extract(code, text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--offline", action="store_true", help="ダウンロード済みのCSVだけで作る")
+    ap.add_argument("--force", action="store_true", help="データ時点が同じでもダウンロードし直す")
     args = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
     meta_file = CACHE / "meta.json"
@@ -201,6 +203,13 @@ def main():
         if not links:
             sys.exit("CSVのリンクが見つかりませんでした。ページの作りが変わった可能性があります。")
         asof, output_day = find_asof(page)
+        try:
+            old = json.loads(OUT.read_text("utf-8"))
+        except (OSError, ValueError):
+            old = {}
+        if not args.force and asof and old.get("asof") == asof and old.get("output_day") == output_day:
+            print(f"新しいデータはまだ出ていません(今のデータ: {asof})。何もせずに終わります。")
+            return
         meta = {"asof": asof, "output_day": output_day, "fetched": datetime.date.today().isoformat(), "files": {}, "names": {}}
         print(f"  最新のデータ: {asof}(出力日 {output_day})")
         for code, (url, name) in sorted(links.items()):
@@ -233,6 +242,13 @@ def main():
         "cols": ["code", "ward", "name", "addr", "tel", "lat", "lng", "cap", "no"],
         "rows": rows,
     }
+    try:
+        old = json.loads(OUT.read_text("utf-8"))
+    except (OSError, ValueError):
+        old = {}
+    if old.get("rows") == rows and old.get("asof") == data["asof"] and old.get("svc") == data["svc"]:
+        print("中身は今のデータと同じでした。ファイルは書き換えません。")
+        return
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
 
