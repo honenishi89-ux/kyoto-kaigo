@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>京都市 介護施設さがし</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#1c2f7c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="介護施設さがし">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1730);--ink:light-dark(#14193a,#eef1fb);--sub:light-dark(#4d5475,#b3bbd9);--line:light-dark(#cfd4e6,#34406b);--ai:light-dark(#1c2f7c,#1a2a6c);--soft:light-dark(#edf0fa,#1b2650);--red:light-dark(#c4122f,#ff8291);--link:light-dark(#1c2f7c,#b5c4ff);--ok:light-dark(#0b6b3a,#7fe0a8)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.6 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+.w{max-width:1100px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+header{background:var(--ai);color:#fff;padding-block:max(18px,env(safe-area-inset-top)) 20px}
+h1{font-size:clamp(26px,6vw,40px);font-weight:900;line-height:1.1;margin:0 0 4px}
+#asof{font-size:14px;margin:0 0 14px;opacity:.9}
+#wards{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+#wards button{background:#fff;color:#14193a;border:2px solid #fff;box-shadow:inset 0 0 0 2px #1c2f7c;border-radius:5px;height:118px;padding:8px 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-weight:900;font-size:20px;line-height:1.1}
+#wards b{writing-mode:vertical-rl;letter-spacing:.06em}
+#wards span{font-size:13px;font-weight:700;color:#4d5475}
+#wards button[aria-pressed=true]{background:#c4122f;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+#wards button[aria-pressed=true] span{color:#fff}
+#q{width:100%;height:52px;margin-top:14px;border:0;border-radius:5px;padding:0 14px;background:#fff;color:#14193a}
+#q::placeholder{color:#5d6486}
+#tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#tools button{min-height:46px;border:2px solid #fff;border-radius:5px;background:none;color:#fff;font-weight:700;padding:6px 14px}
+#tools button[aria-pressed=true]{background:#fff;color:#1c2f7c}
+@media(max-width:700px){#wards{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#wards button{height:102px;font-size:18px}}
+
+main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:32px;padding-block:24px 48px;align-items:start}
+h2{font-size:22px;font-weight:900;margin:0 0 8px;line-height:1.3}
+h3{font-size:15px;font-weight:700;color:var(--sub);margin:16px 0 4px}
+.s{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;min-height:46px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 8px;line-height:1.35}
+.s i{font-style:normal;font-weight:900;flex:none}.s.no{color:var(--sub)}.s.no i{font-weight:500;font-size:14px}
+.s[aria-pressed=true]{background:var(--ai);color:#fff;border-radius:5px}
+#msg{font-weight:700;color:var(--red);margin:0 0 8px}#msg:empty{display:none}
+#list{list-style:none;margin:0;padding:0}
+#list li{border-bottom:1px solid var(--line);padding:4px 0 10px}
+#list a.m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0 4px;color:inherit;text-decoration:none}
+#list strong{font-size:19px;font-weight:900;line-height:1.35}
+#list em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:700;font-size:15px;color:#fff;background:#c4122f;border-radius:5px;padding:10px 12px;line-height:1.2}
+#list a.m:hover strong{text-decoration:underline}
+.ad,.sv{color:var(--sub);font-size:15px}
+.t{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center}
+.t a{color:var(--link);font-weight:700;padding:6px 0}
+.km{font-weight:700;color:var(--ink)}
+.vb{font-size:14px;font-weight:700;color:var(--ok);border:2px solid currentColor;border-radius:5px;padding:0 8px}
+.rec summary{display:inline-flex;align-items:center;min-height:44px;color:var(--link);font-weight:700;cursor:pointer}
+.rec .f{display:grid;gap:10px;background:var(--soft);border-radius:5px;padding:12px;margin-top:2px}
+.rec label{display:flex;align-items:center;gap:10px;font-weight:700}
+.rec input[type=checkbox]{width:26px;height:26px;accent-color:var(--ai)}
+.rec input[type=date]{min-height:44px;border:1px solid var(--line);border-radius:5px;padding:4px 8px;background:var(--bg)}
+.rec textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:5px;padding:8px;background:var(--bg);resize:vertical}
+#more{min-height:48px;border:2px solid var(--link);background:none;color:var(--link);border-radius:5px;font-weight:700;padding:8px 18px;margin-top:16px}
+#empty{background:var(--soft);padding:20px;border-radius:5px}#empty p{margin:0 0 4px}
+#cat summary{display:none}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:16px}
+#cat summary{display:flex;align-items:center;justify-content:space-between;min-height:54px;border:2px solid var(--link);border-radius:5px;padding:6px 14px;font-weight:900;cursor:pointer;gap:10px}#cat summary span{color:var(--link);font-size:15px;flex:none}}
+
+footer{background:var(--soft);padding-block:28px max(40px,env(safe-area-inset-bottom));font-size:15px}footer p{margin:0 0 8px;max-width:46em}footer a{color:var(--link);font-weight:700}
+</style></head><body>
+<header><div class="w"><h1>京都市 介護施設さがし</h1>
+<p id="asof">データを読み込んでいます…</p>
+<div id="wards" role="group" aria-label="区で絞り込む"></div>
+<input id="q" type="search" placeholder="施設名・町名・電話番号で探す" aria-label="施設名・町名・電話番号で探す" enterkeyhint="search">
+<div id="tools"><button id="near" aria-pressed="false">現在地から近い順</button><button id="unv" aria-pressed="false">未訪問だけ</button></div>
+</div></header>
+
+<main class="w">
+<details id="cat" open><summary><b id="cur"></b><span>種類を変える</span></summary><div id="svc"></div></details>
+<section><h2 id="count" aria-live="polite"></h2><p id="msg" role="status"></p><ul id="list"></ul><div id="empty" hidden></div><button id="more" hidden>続きを表示</button></section>
+</main>
+
+<footer><div class="w">
+<p id="src"></p>
+<p>最新の状況は各事業所にご確認ください。</p>
+<p>訪問済み・訪問日・メモは、このスマホのブラウザの中にだけ保存されます。会社や他の人には送られません。ブラウザのデータを消すと記録も消えます。</p>
+</div></footer>
+
+<script>{
+// サービスの種類(コードは厚生労働省オープンデータのファイル番号)
+const G=[['相談・ケアプラン',[['居宅介護支援(ケアマネジャー)','430']]],
+['自宅に来てもらう',[['訪問介護(ヘルパー)','110'],['訪問入浴介護','120'],['訪問看護','130'],['訪問リハビリ','140'],['夜間対応型訪問介護','710'],['定期巡回・随時対応型訪問介護看護','760']]],
+['通う',[['通所介護(デイサービス)','150'],['地域密着型通所介護','780'],['認知症対応型通所介護','720'],['通所リハビリ(デイケア)','160'],['療養通所介護','155']]],
+['通い・訪問・泊まりの組み合わせ',[['小規模多機能型居宅介護','730'],['看護小規模多機能型居宅介護','770']]],
+['短期間泊まる',[['短期入所生活介護(ショートステイ)','210'],['短期入所療養介護','220 230 551']]],
+['入居・入所する',[['特別養護老人ホーム','510'],['地域密着型特別養護老人ホーム','540'],['介護老人保健施設(老健)','520'],['介護医療院','550'],['グループホーム','320'],['有料老人ホームなど(特定施設)','331 332 334 335 336 337 361 362 364']]],
+['福祉用具',[['福祉用具貸与','170'],['特定福祉用具販売','410']]]];
+// 定員を表示する種類(通う・泊まる・入居する)。訪問やケアプランの「定員」は意味が違うので出さない
+const CAP=new Set('150 155 160 210 220 230 551 320 331 332 334 335 336 337 361 362 364 510 520 530 540 550 720 730 770 780'.split(' '));
+const W=['北区','上京区','左京区','中京区','東山区','山科区','下京区','南区','右京区','西京区','伏見区'];
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+nk=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s\-ー‐−―()]/g,'');
+let S=[],rows=[],ward='',svc=-1,lim=100,here=null,onlyUnv=false;
+
+// 訪問記録(この端末の localStorage にだけ保存)
+const VK='kyoto-kaigo-visits';let V={};try{V=JSON.parse(localStorage.getItem(VK)||'{}')}catch{}
+const saveV=()=>{try{localStorage.setItem(VK,JSON.stringify(V))}catch{$('msg').textContent='記録を保存できませんでした(ブラウザの設定をご確認ください)'}};
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const md=d=>d?(+d.slice(5,7))+'/'+(+d.slice(8,10)):'';
+const badge=r=>{const v=V[r.id];return v&&v.v?`<span class="vb">訪問済${v.d?' '+md(v.d):''}</span>`:''};
+
+const dist=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,x=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const order=()=>{rows.forEach(r=>r.km=here&&r.lat!=null?dist(here[0],here[1],r.lat,r.lng):null);
+ rows.sort(here?(a,b)=>(a.km??1e9)-(b.km??1e9):(a,b)=>W.indexOf(a.w)-W.indexOf(b.w)||a.n.localeCompare(b.n,'ja'))};
+const url=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.n+' 京都市'+r.w+r.a);
+const km=r=>r.km==null?'':`<span class="km">約${r.km<1?Math.round(r.km*1000/10)*10+'m':r.km.toFixed(1)+'km'}</span>`;
+
+const item=r=>{const v=V[r.id]||{};return`<li data-id="${E(r.id)}"><a class="m" href="${E(url(r))}" target="_blank" rel="noopener"><strong>${E(r.n)}</strong><span class="ad">${E(r.w+' '+r.a)}</span><em>地図</em></a>
+<div class="t">${km(r)}${r.t?`<a href="tel:${E(r.t.replace(/[^\d+]/g,''))}">${E(r.t)}</a>`:''}<span class="sv">${E(S[r.s]?.n||'')}${r.cap&&CAP.has(r.c)?' 定員'+E(r.cap)+'名':''}</span><span class="vbw">${badge(r)}</span></div>
+<details class="rec"><summary>訪問記録${v.m?'(メモあり)':''}</summary><div class="f">
+<label><input type="checkbox" data-k="v"${v.v?' checked':''}>訪問済み</label>
+<label>訪問日 <input type="date" data-k="d" value="${E(v.d||'')}"></label>
+<textarea data-k="m" placeholder="メモ(このスマホにだけ保存)" aria-label="メモ">${E(v.m||'')}</textarea></div></details></li>`};
+
+const draw=()=>{const q=$('q').value.trim().split(/\s+/).map(nk).filter(Boolean),
+ m=rows.filter(r=>q.every(x=>r.k.includes(x))&&(!onlyUnv||!V[r.id]?.v)),
+ inS=r=>svc<0||r.s===svc,inW=r=>!ward||r.w===ward,hit=m.filter(r=>inS(r)&&inW(r));
+ $('wards').innerHTML=['',...W].map(w=>`<button data-w="${w}" aria-pressed="${w===ward}"><b>${w||'全区'}</b><span>${m.filter(r=>inS(r)&&(!w||r.w===w)).length}</span></button>`).join('');
+ const b=(i,n)=>{const has=i<0||rows.some(r=>r.s===i);return`<button class="s${has?'':' no'}" data-s="${i}" aria-pressed="${i===svc}"><span>${E(n)}</span><i>${has?m.filter(r=>inW(r)&&(i<0||r.s===i)).length:'0件'}</i></button>`};
+ const groups=[...G.map(([g,l])=>[g,l.map(([n])=>n)]),...(S.some(s=>s.other)?[['その他',S.filter(s=>s.other).map(s=>s.n)]]:[])];
+ $('svc').innerHTML=b(-1,'すべての種類')+groups.map(([g,l])=>`<h3>${g}</h3>`+l.map(n=>b(S.findIndex(s=>s.n===n),n)).join('')).join('');
+ const name=svc<0?'すべての種類':S[svc].n;$('cur').textContent=name;
+ $('count').textContent=`${ward||'京都市全区'}の${svc<0?'介護事業所':name} ${hit.length.toLocaleString()}件${here?'(近い順)':''}`;
+ $('list').innerHTML=hit.slice(0,lim).map(item).join('');
+ $('more').hidden=hit.length<=lim;$('empty').hidden=!!hit.length;
+ if(!hit.length)$('empty').innerHTML=onlyUnv&&rows.some(r=>inS(r)&&inW(r))?'<p><b>未訪問の施設はありません。</b></p><p>「未訪問だけ」を押して解除すると、すべて表示されます。</p>':'<p><b>当てはまる施設がありません。</b></p><p>区を「全区」に戻すか、探す言葉を短くしてください。</p>'};
+
+$('wards').onclick=e=>{const b=e.target.closest('button');if(b){ward=b.dataset.w;lim=100;draw();$('wards').querySelector('[aria-pressed=true]').focus()}};
+const narrow=matchMedia('(max-width:800px)'),fit=()=>{$('cat').open=!narrow.matches};narrow.onchange=fit;fit();
+$('svc').onclick=e=>{const b=e.target.closest('button');if(b){svc=+b.dataset.s;lim=100;draw();if(narrow.matches){$('cat').open=false;$('cat').scrollIntoView()}else $('svc').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+$('q').oninput=()=>{lim=100;draw()};$('more').onclick=()=>{lim+=100;draw()};
+$('unv').onclick=e=>{onlyUnv=!onlyUnv;e.currentTarget.setAttribute('aria-pressed',onlyUnv);lim=100;draw()};
+
+// 現在地から近い順(許可されない時は区の順のまま)
+$('near').onclick=e=>{const btn=e.currentTarget;$('msg').textContent='';
+ if(here){here=null;btn.setAttribute('aria-pressed',false);order();draw();return}
+ if(!navigator.geolocation){$('msg').textContent='この端末では現在地が使えないため、区の順に並べています。';return}
+ btn.textContent='現在地を確認中…';
+ navigator.geolocation.getCurrentPosition(p=>{here=[p.coords.latitude,p.coords.longitude];btn.textContent='現在地から近い順';btn.setAttribute('aria-pressed',true);lim=100;order();draw()},
+  err=>{btn.textContent='現在地から近い順';$('msg').textContent=err.code===1?'現在地の利用が許可されていないため、区の順に並べています。':'現在地を取得できなかったため、区の順に並べています。'},
+  {enableHighAccuracy:true,timeout:15000,maximumAge:60000})};
+
+// 訪問記録の入力
+const rec=(el,save)=>{const li=el.closest('li[data-id]');if(!li)return;const id=li.dataset.id,v=V[id]||{},k=el.dataset.k;
+ if(k==='v'){v.v=el.checked;if(el.checked&&!v.d){v.d=today();li.querySelector('[data-k=d]').value=v.d}}
+ else v[k]=el.value;
+ if(!v.v&&!v.d&&!v.m)delete V[id];else V[id]=v;
+ const r=rows.find(r=>r.id===id);if(r)li.querySelector('.vbw').innerHTML=badge(r);
+ li.querySelector('.rec summary').textContent='訪問記録'+(v.m?'(メモあり)':'');if(save)saveV()};
+let tm;$('list').addEventListener('change',e=>{if(e.target.dataset.k)rec(e.target,true)});
+$('list').addEventListener('input',e=>{if(e.target.dataset.k==='m'){clearTimeout(tm);const el=e.target;tm=setTimeout(()=>rec(el,true),400)}});
+
+fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>{
+ S=G.flatMap(g=>g[1].map(([n,c])=>({n,c:c.split(' ')})));
+ for(const [c,n] of Object.entries(d.svc||{}))if(!S.some(s=>s.c.includes(c))&&d.rows.some(r=>r[0]===c))S.push({n:n||('サービス'+c),c:[c],other:true});
+ rows=d.rows.map(([c,w,n,a,t,lat,lng,cap,no])=>({c,w,n,a,t,lat,lng,cap,id:c+':'+(no||n+'|'+a)}));
+ rows.forEach(r=>{r.s=S.findIndex(s=>s.c.includes(r.c));r.k=nk(r.n+r.w+r.a+r.t)});
+ const t=d.asof||(d.fetched?d.fetched+'取得':'');
+ $('asof').textContent=`${rows.length.toLocaleString()}件 / データ時点: ${t}`;
+ $('src').innerHTML=`出典: <a href="${E(d.source_url)}" target="_blank" rel="noopener">${E(d.source)}</a>(${E(t)}、${E(d.license)})から京都市分を抽出・加工して作成。`;
+ order();draw()}).catch(()=>{$('asof').textContent='';$('msg').textContent='データを読み込めませんでした。電波の良い所でもう一度開いてください。'});
+
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+}</script></body></html>
