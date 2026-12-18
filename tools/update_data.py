@@ -82,15 +82,27 @@ def page_text(page_html):
 
 
 def find_links(page_html):
-    """ページからサービスごとのCSV(またはZIP)のリンクと名前を集める。
-    ページは新しい時点から順に並んでいるので、各コードで最初に出てくるものが最新。"""
-    links = {}
-    for href, label in re.findall(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', page_html, re.S):
-        href = html.unescape(href)
-        m = re.search(r"jigyosho_(\d{3})[^/]*\.(csv|zip)$", href, re.I)
+    """いちばん新しい時点の見出しの下にある、サービスごとのCSV(またはZIP)のリンクと名前を集める。
+    ファイル名は時点によって jigyosho_110_… だったり 001528432.csv だったりするので、
+    サービスのコードはリンクの文字(例:「110_訪問介護［15.4MB］」)から読む。
+    次の時点の見出しが出てきたところで止める(古い時点のファイルを混ぜないため)。"""
+    start = page_html.find("公表データ")
+    tokens = re.findall(
+        r'(\d{4}年\s*[0-9０-９]+月末時点)|<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>',
+        page_html[max(start, 0):], re.S)
+    links, seen_heading = {}, False
+    for heading, href, label in tokens:
+        if heading:
+            if seen_heading:
+                break
+            seen_heading = True
+            continue
+        if not seen_heading or not re.search(r"\.(csv|zip)$", href, re.I):
+            continue
+        m = re.match(r"(\d{3})_(.*)", page_text(label))
         if m and m.group(1) not in links:
-            name = re.sub(r"^\d{3}_|［.*$|\[.*$", "", page_text(label))
-            links[m.group(1)] = (urllib.parse.urljoin(PAGE, href), name)
+            name = re.sub(r"［.*$|\[.*$", "", m.group(2))
+            links[m.group(1)] = (urllib.parse.urljoin(PAGE, html.unescape(href)), name)
     return links
 
 
