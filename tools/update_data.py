@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""京都市 介護施設さがし: データ更新スクリプト
+"""介護施設さがし(京都市・向日市・長岡京市): データ更新スクリプト
 
 厚生労働省「介護サービス情報公表システム」オープンデータの最新CSVを
-全サービス分ダウンロードし、市区町村名が「京都市」で始まる行だけを取り出して
+全サービス分ダウンロードし、京都府の行のうち市区町村名が「京都市」で始まる行と
+「向日市」「長岡京市」の行だけを取り出して
 data.json に書き出します。種類ごとの件数の照合表も作ります。
 
 使い方(リポジトリの一番上のフォルダで):
@@ -37,6 +38,17 @@ OUT = ROOT / "data.json"
 REPORT = ROOT / "tools" / "counts.md"
 CACHE = ROOT / "tools" / "cache"
 WARDS = ["北区", "上京区", "左京区", "中京区", "東山区", "山科区", "下京区", "南区", "右京区", "西京区", "伏見区"]
+CITIES = ["向日市", "長岡京市"]  # 京都市以外で対象にする市(区はないので市名をそのまま地域名にする)
+AREAS = WARDS + CITIES
+
+
+def area_of(pref, city):
+    """対象地域なら地域名(京都市は区名、それ以外は市名)を返す。対象外なら None。"""
+    if pref and pref != "京都府":
+        return None
+    if city.startswith("京都市"):
+        return city[3:].strip()
+    return city if city in CITIES else None
 UA = "Mozilla/5.0 (compatible; kaigo-data-updater)"
 
 
@@ -127,6 +139,7 @@ def extract(code, text):
     rows = list(csv.reader(io.StringIO(text)))
     h = rows[0]
     C = {
+        "pref": col(h, "都道府県名"),
         "city": col(h, "市区町村名"),
         "name": col(h, "事業所名", "事業所名称", "介護サービス事業所名称"),
         "svc": col(h, "サービスの種類"),
@@ -150,11 +163,11 @@ def extract(code, text):
         if not svc_name and C["svc"] >= 0:
             svc_name = norm(g(r, "svc"))
         city = norm(g(r, "city"))
-        if not city.startswith("京都市"):
+        ward = area_of(norm(g(r, "pref")), city)
+        if ward is None:
             continue
         kyoto_raw += 1
-        ward = city[3:].strip()
-        if ward not in WARDS:
+        if ward not in AREAS:
             print(f"  注意: 区が読めない行 {code} {city} {g(r, 'name')}", file=sys.stderr)
         a = norm(g(r, "addr"))
         for p in ("京都府", "京都市", ward):
@@ -206,7 +219,7 @@ def main():
         rows += out
         report.append((code, svc_names[code], total, kyoto_raw, Counter(r[1] for r in out)))
 
-    rows.sort(key=lambda r: (WARDS.index(r[1]) if r[1] in WARDS else 99, r[2]))
+    rows.sort(key=lambda r: (AREAS.index(r[1]) if r[1] in AREAS else 99, r[2]))
     data = {
         "source": "厚生労働省「介護サービス情報公表システム」オープンデータ",
         "source_url": PAGE,
@@ -216,18 +229,19 @@ def main():
         "fetched": meta.get("fetched", ""),
         "files": meta["files"],
         "svc": svc_names,
+        "areas": AREAS,
         "cols": ["code", "ward", "name", "addr", "tel", "lat", "lng", "cap", "no"],
         "rows": rows,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
 
-    # 照合: data.json を読み直して、CSVの京都市の行数と種類ごとに一致するか確かめる
+    # 照合: data.json を読み直して、CSVの対象地域の行数と種類ごとに一致するか確かめる
     check = Counter(r[0] for r in json.loads(OUT.read_text("utf-8"))["rows"])
     lines = [
         f"# 種類ごとの件数の照合(データ時点: {data['asof'] or '不明'} / 取得日: {data['fetched']})",
         "",
-        "| コード | サービスの種類 | 全国の行数 | CSVの京都市の行数 | アプリの件数 | 一致 |",
+        "| コード | サービスの種類 | 全国の行数 | CSVの対象地域の行数 | アプリの件数 | 一致 |",
         "|---|---|--:|--:|--:|:-:|",
     ]
     ok_all = True
@@ -236,6 +250,8 @@ def main():
         ok_all &= ok
         lines.append(f"| {code} | {name} | {total:,} | {kyoto_raw:,} | {check.get(code, 0):,} | {'○' if ok else '×'} |")
     lines.append(f"| | **合計** | {sum(r[2] for r in report):,} | {sum(r[3] for r in report):,} | {sum(check.values()):,} | {'○' if ok_all else '×'} |")
+    by_city = Counter("京都市" if r[1] in WARDS else r[1] for r in rows)
+    lines += ["", "| 市 | 件数 |", "|---|--:|"] + [f"| {c} | {by_city.get(c, 0):,} |" for c in ["京都市"] + CITIES]
     no_geo = sum(1 for r in rows if r[5] is None or r[6] is None)
     lines += ["", f"緯度経度がない施設: {no_geo}件(近い順の並べ替えでは最後に並びます)"]
     REPORT.write_text("\n".join(lines) + "\n", "utf-8")
