@@ -249,6 +249,17 @@ def main():
     if old.get("rows") == rows and old.get("asof") == data["asof"] and old.get("svc") == data["svc"]:
         print("中身は今のデータと同じでした。ファイルは書き換えません。")
         return
+    # 前回のデータと比べて、新しく載った事業所を記録する(アプリで「新規」の印とお知らせに使う)
+    rid = lambda r: f"{r[0]}:{r[8]}"
+    if old.get("rows") and old.get("asof") != data["asof"]:
+        before = {rid(r) for r in old["rows"]}
+        data["prev_asof"] = old.get("asof", "")
+        data["new_ids"] = sorted(rid(r) for r in rows if rid(r) not in before)
+        data["gone"] = len(before - {rid(r) for r in rows})
+    else:  # 同じ時点の作り直しなら、前回の比較結果をそのまま引き継ぐ
+        for k in ("prev_asof", "new_ids", "gone"):
+            if k in old:
+                data[k] = old[k]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), "utf-8")
 
@@ -268,6 +279,8 @@ def main():
     lines.append(f"| | **合計** | {sum(r[2] for r in report):,} | {sum(r[3] for r in report):,} | {sum(check.values()):,} | {'○' if ok_all else '×'} |")
     by_city = Counter("京都市" if r[1] in WARDS else r[1] for r in rows)
     lines += ["", "| 市 | 件数 |", "|---|--:|"] + [f"| {c} | {by_city.get(c, 0):,} |" for c in ["京都市"] + CITIES]
+    if data.get("prev_asof"):
+        lines += ["", f"前回({data['prev_asof']})から: 新しく載った事業所 {len(data['new_ids'])}件 / 載らなくなった事業所 {data['gone']}件"]
     no_geo = sum(1 for r in rows if r[5] is None or r[6] is None)
     lines += ["", f"緯度経度がない施設: {no_geo}件(近い順の並べ替えでは最後に並びます)"]
     REPORT.write_text("\n".join(lines) + "\n", "utf-8")

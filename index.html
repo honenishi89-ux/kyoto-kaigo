@@ -61,6 +61,8 @@ h3{font-size:15px;font-weight:700;color:var(--sub);margin:16px 0 4px}
 .rec input[type=date]{min-height:44px;border:1px solid var(--line);border-radius:5px;padding:4px 8px;background:var(--bg)}
 .rec textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:5px;padding:8px;background:var(--bg);resize:vertical}
 #more{min-height:48px;border:2px solid var(--link);background:none;color:var(--link);border-radius:5px;font-weight:700;padding:8px 18px;margin-top:16px}
+.nb{font-size:14px;font-weight:900;color:#fff;background:var(--red);border-radius:5px;padding:1px 8px}
+#news{margin-top:16px!important;background:var(--soft);border-left:6px solid var(--red);border-radius:5px;padding:14px 16px;margin:0 0 16px}#news p{margin:0 0 6px}#news .b{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#news button{min-height:44px;border:2px solid var(--link);border-radius:5px;background:none;color:var(--link);font-weight:700;padding:6px 14px}
 #empty{background:var(--soft);padding:20px;border-radius:5px}#empty p{margin:0 0 4px}
 #cat summary{display:none}
 @media(max-width:800px){main{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:16px}
@@ -72,9 +74,10 @@ footer{background:var(--soft);padding-block:28px max(40px,env(safe-area-inset-bo
 <p id="asof">データを読み込んでいます…</p>
 <div id="wards" role="group" aria-label="地域で絞り込む"></div>
 <input id="q" type="search" placeholder="施設名・町名・電話番号で探す" aria-label="施設名・町名・電話番号で探す" enterkeyhint="search">
-<div id="tools"><button id="near" aria-pressed="false">現在地から近い順</button><button id="unv" aria-pressed="false">未訪問だけ</button></div>
+<div id="tools"><button id="near" aria-pressed="false">現在地から近い順</button><button id="unv" aria-pressed="false">未訪問だけ</button><button id="newo" aria-pressed="false" hidden>新規だけ</button></div>
 </div></header>
 
+<div class="w"><div id="news" role="status" hidden></div></div>
 <main class="w">
 <details id="cat" open><summary><b id="cur"></b><span>種類を変える</span></summary><div id="svc"></div></details>
 <section><h2 id="count" aria-live="polite"></h2><p id="msg" role="status"></p><ul id="list"></ul><div id="empty" hidden></div><button id="more" hidden>続きを表示</button></section>
@@ -101,7 +104,7 @@ const W=['北区','上京区','左京区','中京区','東山区','山科区','�
 const place=w=>(w.endsWith('区')?'京都市':'京都府')+w;
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
 nk=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s\-ー‐−―()]/g,'');
-let S=[],rows=[],ward='',svc=-1,lim=100,here=null,onlyUnv=false;
+let S=[],rows=[],ward='',svc=-1,lim=100,here=null,onlyUnv=false,onlyNew=false,NEW=new Set();
 
 // 訪問記録(この端末の localStorage にだけ保存)
 const VK='kyoto-kaigo-visits';let V={};try{V=JSON.parse(localStorage.getItem(VK)||'{}')}catch{}
@@ -117,14 +120,14 @@ const url=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURICompone
 const km=r=>r.km==null?'':`<span class="km">約${r.km<1?Math.round(r.km*1000/10)*10+'m':r.km.toFixed(1)+'km'}</span>`;
 
 const item=r=>{const v=V[r.id]||{};return`<li data-id="${E(r.id)}"><a class="m" href="${E(url(r))}" target="_blank" rel="noopener"><strong>${E(r.n)}</strong><span class="ad">${E(r.w+' '+r.a)}</span><em>地図</em></a>
-<div class="t">${km(r)}${r.t?`<a href="tel:${E(r.t.replace(/[^\d+]/g,''))}">${E(r.t)}</a>`:''}<span class="sv">${E(S[r.s]?.n||'')}${r.cap&&CAP.has(r.c)?' 定員'+E(r.cap)+'名':''}</span><span class="vbw">${badge(r)}</span></div>
+<div class="t">${NEW.has(r.id)?'<span class="nb">新規</span>':''}${km(r)}${r.t?`<a href="tel:${E(r.t.replace(/[^\d+]/g,''))}">${E(r.t)}</a>`:''}<span class="sv">${E(S[r.s]?.n||'')}${r.cap&&CAP.has(r.c)?' 定員'+E(r.cap)+'名':''}</span><span class="vbw">${badge(r)}</span></div>
 <details class="rec"><summary>訪問記録${v.m?'(メモあり)':''}</summary><div class="f">
 <label><input type="checkbox" data-k="v"${v.v?' checked':''}>訪問済み</label>
 <label>訪問日 <input type="date" data-k="d" value="${E(v.d||'')}"></label>
 <textarea data-k="m" placeholder="メモ(このスマホにだけ保存)" aria-label="メモ">${E(v.m||'')}</textarea></div></details></li>`};
 
 const draw=()=>{const q=$('q').value.trim().split(/\s+/).map(nk).filter(Boolean),
- m=rows.filter(r=>q.every(x=>r.k.includes(x))&&(!onlyUnv||!V[r.id]?.v)),
+ m=rows.filter(r=>q.every(x=>r.k.includes(x))&&(!onlyUnv||!V[r.id]?.v)&&(!onlyNew||NEW.has(r.id))),
  inS=r=>svc<0||r.s===svc,inW=r=>!ward||r.w===ward,hit=m.filter(r=>inS(r)&&inW(r));
  $('wards').innerHTML=['',...W].map(w=>`<button data-w="${w}" aria-pressed="${w===ward}"><b>${w||'全域'}</b><span>${m.filter(r=>inS(r)&&(!w||r.w===w)).length}</span></button>`).join('');
  const b=(i,n)=>{const has=i<0||rows.some(r=>r.s===i);return`<button class="s${has?'':' no'}" data-s="${i}" aria-pressed="${i===svc}"><span>${E(n)}</span><i>${has?m.filter(r=>inW(r)&&(i<0||r.s===i)).length:'0件'}</i></button>`};
@@ -134,13 +137,15 @@ const draw=()=>{const q=$('q').value.trim().split(/\s+/).map(nk).filter(Boolean)
  $('count').textContent=`${ward||'全域'}の${svc<0?'介護事業所':name} ${hit.length.toLocaleString()}件${here?'(近い順)':''}`;
  $('list').innerHTML=hit.slice(0,lim).map(item).join('');
  $('more').hidden=hit.length<=lim;$('empty').hidden=!!hit.length;
- if(!hit.length)$('empty').innerHTML=onlyUnv&&rows.some(r=>inS(r)&&inW(r))?'<p><b>未訪問の施設はありません。</b></p><p>「未訪問だけ」を押して解除すると、すべて表示されます。</p>':'<p><b>当てはまる施設がありません。</b></p><p>地域を「全域」に戻すか、探す言葉を短くしてください。</p>'};
+ if(!hit.length)$('empty').innerHTML=onlyNew&&!onlyUnv?'<p><b>この条件では、新しく載った事業所はありません。</b></p><p>「新規だけ」を押して解除すると、すべて表示されます。</p>':onlyUnv&&rows.some(r=>inS(r)&&inW(r))?'<p><b>未訪問の施設はありません。</b></p><p>「未訪問だけ」を押して解除すると、すべて表示されます。</p>':'<p><b>当てはまる施設がありません。</b></p><p>地域を「全域」に戻すか、探す言葉を短くしてください。</p>'};
 
 $('wards').onclick=e=>{const b=e.target.closest('button');if(b){ward=b.dataset.w;lim=100;draw();$('wards').querySelector('[aria-pressed=true]').focus()}};
 const narrow=matchMedia('(max-width:800px)'),fit=()=>{$('cat').open=!narrow.matches};narrow.onchange=fit;fit();
 $('svc').onclick=e=>{const b=e.target.closest('button');if(b){svc=+b.dataset.s;lim=100;draw();if(narrow.matches){$('cat').open=false;$('cat').scrollIntoView()}else $('svc').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('q').oninput=()=>{lim=100;draw()};$('more').onclick=()=>{lim+=100;draw()};
 $('unv').onclick=e=>{onlyUnv=!onlyUnv;e.currentTarget.setAttribute('aria-pressed',onlyUnv);lim=100;draw()};
+const setNew=v=>{onlyNew=v;$('newo').setAttribute('aria-pressed',v);lim=100;draw()};
+$('newo').onclick=()=>setNew(!onlyNew);
 
 // 現在地から近い順(許可されない時は区の順のまま)
 $('near').onclick=e=>{const btn=e.currentTarget;$('msg').textContent='';
@@ -169,6 +174,11 @@ fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);re
  const t=d.asof||(d.fetched?d.fetched+'取得':'');
  $('asof').textContent=`${rows.length.toLocaleString()}件 / データ時点: ${t}`;
  $('src').innerHTML=`出典: <a href="${E(d.source_url)}" target="_blank" rel="noopener">${E(d.source)}</a>(${E(t)}、${E(d.license)})から京都市・向日市・長岡京市の分を抽出・加工して作成。`;
+ NEW=new Set(d.new_ids||[]);$('newo').hidden=!NEW.size;
+ // 更新のお知らせ: 前に開いた時とデータ時点が変わっていたら、このスマホで1回だけ表示する
+ const SK='kyoto-kaigo-seen-asof';let seen=null;try{seen=localStorage.getItem(SK);localStorage.setItem(SK,d.asof)}catch{}
+ if(seen&&seen!==d.asof){$('news').innerHTML=`<p><b>データを新しくしました</b>(${E(seen)} → ${E(d.asof)})</p>`+(NEW.size?`<p>新しく載った事業所 ${NEW.size}件に「新規」の印を付けています。</p>`:'')+`<div class="b">${NEW.size?'<button data-a="new">新規だけ見る</button>':''}<button data-a="close">閉じる</button></div>`;$('news').hidden=false}
+ $('news').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a==='new')setNew(true);if(a)$('news').hidden=true};
  order();draw()}).catch(()=>{$('asof').textContent='';$('msg').textContent='データを読み込めませんでした。電波の良い所でもう一度開いてください。'});
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
