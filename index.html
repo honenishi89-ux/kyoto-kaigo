@@ -68,6 +68,7 @@ h3{font-size:15px;font-weight:700;color:var(--sub);margin:16px 0 4px}
 @media(max-width:800px){main{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:16px}
 #cat summary{display:flex;align-items:center;justify-content:space-between;min-height:54px;border:2px solid var(--link);border-radius:5px;padding:6px 14px;font-weight:900;cursor:pointer;gap:10px}#cat summary span{color:var(--link);font-size:15px;flex:none}}
 
+#gone{border-top:3px solid var(--line);padding-block:20px 32px}#gone ul{list-style:none;margin:0;padding:0}#gone li{border-bottom:1px solid var(--line);padding:10px 0}#gone strong{font-size:18px;font-weight:900}#gone .mm{white-space:pre-wrap;background:var(--soft);border-radius:5px;padding:8px 10px;margin:6px 0}#gone button{min-height:44px;border:0;background:none;color:var(--link);text-decoration:underline;padding:0}
 footer{background:var(--soft);padding-block:28px max(40px,env(safe-area-inset-bottom));font-size:15px}footer p{margin:0 0 8px;max-width:46em}footer a{color:var(--link);font-weight:700}
 </style></head><body>
 <header><div class="w"><h1>介護施設さがし</h1><p id="area">京都市・向日市・長岡京市</p>
@@ -82,6 +83,8 @@ footer{background:var(--soft);padding-block:28px max(40px,env(safe-area-inset-bo
 <details id="cat" open><summary><b id="cur"></b><span>種類を変える</span></summary><div id="svc"></div></details>
 <section><h2 id="count" aria-live="polite"></h2><p id="msg" role="status"></p><ul id="list"></ul><div id="empty" hidden></div><button id="more" hidden>続きを表示</button></section>
 </main>
+
+<div class="w"><section id="gone" hidden></section></div>
 
 <footer><div class="w">
 <p id="src"></p>
@@ -157,12 +160,21 @@ $('near').onclick=e=>{const btn=e.currentTarget;$('msg').textContent='';
   {enableHighAccuracy:true,timeout:15000,maximumAge:60000})};
 
 // 訪問記録の入力
+// 記録には事業所の名前・住所なども控えておく(データから消えても、どこの記録か分かるように)
+const info=r=>({n:r.n,w:r.w,a:r.a,t:r.t,s:S[r.s]?.n||''});
 const rec=(el,save)=>{const li=el.closest('li[data-id]');if(!li)return;const id=li.dataset.id,v=V[id]||{},k=el.dataset.k;
  if(k==='v'){v.v=el.checked;if(el.checked&&!v.d){v.d=today();li.querySelector('[data-k=d]').value=v.d}}
  else v[k]=el.value;
+ const r=rows.find(r=>r.id===id);if(r)v.i=info(r);
  if(!v.v&&!v.d&&!v.m)delete V[id];else V[id]=v;
- const r=rows.find(r=>r.id===id);if(r)li.querySelector('.vbw').innerHTML=badge(r);
+ if(r)li.querySelector('.vbw').innerHTML=badge(r);
  li.querySelector('.rec summary').textContent='訪問記録'+(v.m?'(メモあり)':'');if(save)saveV()};
+// 載らなくなった事業所の記録(メモや訪問記録があるのに、今のデータにない事業所)
+const drawGone=byId=>{const L=Object.entries(V).filter(([id,v])=>!byId.has(id)&&(v.v||v.d||v.m));
+ $('gone').hidden=!L.length;if(!L.length)return;
+ $('gone').innerHTML=`<h2>載らなくなった事業所の記録 ${L.length}件</h2><p class="ad">廃止などで今のデータに載っていない事業所です。このスマホに残っている記録だけを表示しています。</p><ul>`+
+ L.map(([id,v])=>{const i=v.i||{};return`<li><strong>${E(i.n||'(名前の控えがない記録)')}</strong><div class="ad">${E([i.w,i.a].filter(Boolean).join(' '))}</div><div class="t">${i.t?`<a href="tel:${E(i.t.replace(/[^\d+]/g,''))}">${E(i.t)}</a>`:''}<span class="sv">${E(i.s||'')}</span>${v.v?`<span class="vb">訪問済${v.d?' '+md(v.d):''}</span>`:v.d?`<span class="sv">訪問日 ${E(v.d)}</span>`:''}</div>${v.m?`<div class="mm">${E(v.m)}</div>`:''}<button data-del="${E(id)}">この記録を消す</button></li>`}).join('')+'</ul>'};
+$('gone').onclick=e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(id&&confirm('この事業所の記録(訪問済み・訪問日・メモ)を消しますか？')){delete V[id];saveV();drawGone(new Map(rows.map(r=>[r.id,r])))}};
 let tm;$('list').addEventListener('change',e=>{if(e.target.dataset.k)rec(e.target,true)});
 $('list').addEventListener('input',e=>{if(e.target.dataset.k==='m'){clearTimeout(tm);const el=e.target;tm=setTimeout(()=>rec(el,true),400)}});
 
@@ -174,6 +186,9 @@ fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);re
  const t=d.asof||(d.fetched?d.fetched+'取得':'');
  $('asof').textContent=`${rows.length.toLocaleString()}件 / データ時点: ${t}`;
  $('src').innerHTML=`出典: <a href="${E(d.source_url)}" target="_blank" rel="noopener">${E(d.source)}</a>(${E(t)}、${E(d.license)})から京都市・向日市・長岡京市の分を抽出・加工して作成。`;
+ const byId=new Map(rows.map(r=>[r.id,r]));let ch=false;
+ for(const[id,v]of Object.entries(V)){const r=byId.get(id);if(r){const i=info(r);if(JSON.stringify(v.i)!==JSON.stringify(i)){v.i=i;ch=true}}}
+ if(ch)saveV();drawGone(byId);
  NEW=new Set(d.new_ids||[]);$('newo').hidden=!NEW.size;
  // 更新のお知らせ: 前に開いた時とデータ時点が変わっていたら、このスマホで1回だけ表示する
  const SK='kyoto-kaigo-seen-asof';let seen=null;try{seen=localStorage.getItem(SK);localStorage.setItem(SK,d.asof)}catch{}
