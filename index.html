@@ -34,7 +34,11 @@ h1{font-size:clamp(26px,6vw,40px);font-weight:900;line-height:1.1;margin:0 0 4px
 #tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #tools button{min-height:46px;border:2px solid #fff;border-radius:5px;background:none;color:#fff;font-weight:700;padding:6px 14px}
 #tools button[aria-pressed=true]{background:#fff;color:#1c2f7c}
-#newk{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding:10px;border:2px dashed rgba(255,255,255,.5);border-radius:5px}#newk p{width:100%;margin:0 0 2px;font-size:14px;font-weight:700}#newk button{min-height:40px;border:1px solid #fff;border-radius:20px;background:none;color:#fff;font-weight:700;font-size:15px;padding:4px 12px}#newk button[aria-pressed=true]{background:#fff;color:#1c2f7c}.nkd{font-size:14px;font-weight:700;color:var(--red)}
+#newk{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding:10px;border:2px dashed rgba(255,255,255,.5);border-radius:5px}#newk p{width:100%;margin:0 0 2px;font-size:14px;font-weight:700}#newk button{min-height:40px;border:1px solid #fff;border-radius:20px;background:none;color:#fff;font-weight:700;font-size:15px;padding:4px 12px}#newk button[aria-pressed=true]{background:#fff;color:#1c2f7c}#newk p{display:flex;align-items:center;gap:8px}#newk .q{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;background:none;color:#fff;font-weight:900;font-size:15px;line-height:1}#newk .q[aria-expanded=true]{background:#fff3b0;color:#14193a;border-color:#fff3b0}
+#nkhelp{position:relative;width:100%;margin:4px 0 6px;background:#fff8c6;color:#14193a;border:1px solid #c9b458;border-radius:4px;box-shadow:2px 3px 0 rgba(0,0,0,.25);padding:10px 34px 10px 12px;font-size:14px;line-height:1.55}
+#nkhelp::before{content:"";position:absolute;top:-9px;left:var(--px,150px);border:9px solid transparent;border-top:0;border-bottom-color:#c9b458}#nkhelp::after{content:"";position:absolute;top:-8px;left:calc(var(--px,150px) + 1px);border:8px solid transparent;border-top:0;border-bottom-color:#fff8c6}
+#nkhelp dl{margin:0}#nkhelp dt{font-weight:900;margin-top:6px}#nkhelp dt:first-child{margin-top:0}#nkhelp dd{margin:0}#nkhelp .x{position:absolute;top:4px;right:4px;width:28px;height:28px;min-height:0;border:0;background:none;color:#14193a;font-size:18px;padding:0}
+.nkd{font-size:14px;font-weight:700;color:var(--red)}
 @media(max-width:700px){#wards{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#wards button{height:112px;font-size:17px}}
 
 main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:32px;padding-block:24px 48px;align-items:start}
@@ -121,7 +125,7 @@ const W=['北区','上京区','左京区','中京区','東山区','山科区','�
 const place=w=>(w.endsWith('区')?'京都市':'京都府')+w;
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
 nk=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s\-ー‐−―()]/g,'');
-let S=[],rows=[],ward='',svc=-1,lim=100,here=null,onlyUnv=false,onlyNew=false,NEW=new Set(),NK={},nkSel='';
+let help=false,S=[],rows=[],ward='',svc=-1,lim=100,here=null,onlyUnv=false,onlyNew=false,NEW=new Set(),NK={},nkSel='';
 const KL={open:'新しく開設',svc:'新しいサービス',chg:'番号・種類・名前が変わった',back:'再び掲載'};
 
 // 訪問記録(この端末の localStorage にだけ保存)
@@ -165,8 +169,10 @@ $('unv').onclick=e=>{onlyUnv=!onlyUnv;e.currentTarget.setAttribute('aria-pressed
 const setNew=v=>{onlyNew=v;nkSel='';$('newo').setAttribute('aria-pressed',v);drawK();lim=100;draw()};
 // 新規の種類で絞り込むボタン(種類分けのデータがある時だけ)
 const drawK=()=>{const c={};for(const id of NEW)if(NK[id])c[NK[id]]=(c[NK[id]]||0)+1;const ks=Object.keys(KL).filter(k=>c[k]);
- $('newk').hidden=!onlyNew||!ks.length;$('newk').innerHTML='<p>新規の種類で絞り込む</p>'+[['',`すべて ${NEW.size}`],...ks.map(k=>[k,`${KL[k]} ${c[k]}`])].map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===nkSel}">${l}</button>`).join('')};
-$('newk').onclick=e=>{const b=e.target.closest('button');if(b){nkSel=b.dataset.k;drawK();lim=100;draw()}};
+ $('newk').hidden=!onlyNew||!ks.length;$('newk').innerHTML=`<p>新規の種類で絞り込む<button class="q" aria-expanded="${help}" aria-label="新規の種類の説明">?</button></p>`+(help?`<div id="nkhelp" role="note"><button class="x" aria-label="閉じる">×</button><dl><dt>新しく開設</dt><dd>過去のデータに一度も載っていない事業所</dd><dt>新しいサービス</dt><dd>前からある事業所や同じ運営元が、新しく始めたサービス</dd><dt>番号・種類・名前が変わった</dt><dd>前からある事業所で、番号・種類・名前が変わったもの(地域外からの移転も含む)</dd><dt>再び掲載</dt><dd>一度載らなくなり、また載った事業所</dd></dl></div>`:'')+[['',`すべて ${NEW.size}`],...ks.map(k=>[k,`${KL[k]} ${c[k]}`])].map(([k,l])=>`<button data-k="${k}" aria-pressed="${k===nkSel}">${l}</button>`).join('');if(help)aim()};
+// 付箋の三角を「?」の真下に合わせる
+const aim=()=>{const h=$('nkhelp'),q=$('newk').querySelector('.q');if(h&&q)h.style.setProperty('--px',(q.getBoundingClientRect().left-h.getBoundingClientRect().left+q.offsetWidth/2-9)+'px')};
+$('newk').onclick=e=>{const b=e.target.closest('button');if(b&&(b.classList.contains('q')||b.classList.contains('x'))){help=!help;drawK();return}if(b){nkSel=b.dataset.k;drawK();lim=100;draw()}};
 $('newo').onclick=()=>setNew(!onlyNew);
 
 // 現在地から近い順(許可されない時は区の順のまま)
