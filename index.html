@@ -57,6 +57,7 @@ h3{font-size:15px;font-weight:700;color:var(--sub);margin:16px 0 4px}
 .ad,.sv{color:var(--sub);font-size:15px}
 .t{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center}
 .t a{color:var(--link);font-weight:700;padding:6px 0}
+.t a.gs{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;font-size:20px;text-decoration:none}
 .km{font-weight:700;color:var(--ink)}
 .vb{font-size:14px;font-weight:700;color:var(--ok);border:2px solid currentColor;border-radius:5px;padding:0 8px}
 .rec summary{display:inline-flex;align-items:center;min-height:44px;color:var(--link);font-weight:700;cursor:pointer}
@@ -144,11 +145,13 @@ const url=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURICompone
 const street=a=>{const m=a.match(/^.*?[0-9０-９]+(?![0-9０-９]|丁目)(?:(?:番地の?|番の?|号|の|[-‐－−ー])[0-9０-９]+)*(?:番地|番|号)?/);return m?m[0]:a};
 // 元のデータで住所の頭に「京都府」「京都市」などが重なっている事業所があるので、それを外してから付け直す
 const bare=r=>{let a=r.a.replace(/^(?:京都府|京都ふ|京都(?=京都市|向日市|長岡京市))?(?:京都市)?/,'');return a.startsWith(r.w)?a.slice(r.w.length):a};
+// 「Googleで検索」: 施設名と区・市で Google 検索(同じ名前の施設がほかの県にもあるため、区・市まで付ける)
+const gurl=r=>'https://www.google.com/search?q='+encodeURIComponent(r.n+' '+place(r.w));
 const purl=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place(r.w)+street(bare(r)));
 const km=r=>r.km==null?'':`<span class="km">約${r.km<1?Math.round(r.km*1000/10)*10+'m':r.km.toFixed(1)+'km'}</span>`;
 
 const item=r=>{const v=V[r.id]||{};return`<li data-id="${E(r.id)}"><div class="m"><a class="nm" href="${E(url(r))}" target="_blank" rel="noopener"><strong>${E(r.n)}</strong></a><a class="adl" href="${E(purl(r))}" target="_blank" rel="noopener" aria-label="住所の場所を地図で開く">${E(r.w+' '+r.a)}</a><a class="mb" href="${E(url(r))}" target="_blank" rel="noopener"><em>地図</em></a></div>
-<div class="t">${NEW.has(r.id)?'<span class="nb">新規</span>'+(NK[r.id]?`<span class="nkd">${KL[NK[r.id]]}</span>`:''):''}${km(r)}${r.t?`<a href="tel:${E(r.t.replace(/[^\d+]/g,''))}">${E(r.t)}</a>`:''}<span class="sv">${E(S[r.s]?.n||'')}${r.cap&&CAP.has(r.c)?' 定員'+E(r.cap)+'名':''}</span><span class="vbw">${badge(r)}</span></div>
+<div class="t">${NEW.has(r.id)?'<span class="nb">新規</span>'+(NK[r.id]?`<span class="nkd">${KL[NK[r.id]]}</span>`:''):''}${km(r)}${r.t?`<a href="tel:${E(r.t.replace(/[^\d+]/g,''))}">${E(r.t)}</a>`:''}<a class="gs" href="${E(gurl(r))}" target="_blank" rel="noopener" aria-label="Googleで検索" title="Googleで検索">🔍</a><span class="sv">${E(S[r.s]?.n||'')}${r.cap&&CAP.has(r.c)?' 定員'+E(r.cap)+'名':''}</span><span class="vbw">${badge(r)}</span></div>
 <details class="rec"><summary>訪問記録${v.m?'(メモあり)':''}</summary><div class="f">
 <label><input type="checkbox" data-k="v"${v.v?' checked':''}>訪問済み</label>
 <label>訪問日 <input type="date" data-k="d" value="${E(v.d||'')}"></label>
