@@ -139,8 +139,12 @@ const dist=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,x=Math.sin(t(c-a)/2)**2+M
 const order=()=>{rows.forEach(r=>r.km=here&&r.lat!=null?dist(here[0],here[1],r.lat,r.lng):null);
  rows.sort(here?(a,b)=>(a.km??1e9)-(b.km??1e9):(a,b)=>W.indexOf(a.w)-W.indexOf(b.w)||a.n.localeCompare(b.n,'ja'))};
 const url=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.n+' '+place(r.w)+r.a);
-// 住所を押した時: 緯度経度の場所にピンを立てる(Googleに登録がない事業所でも場所が分かる)
-const purl=r=>'https://www.google.com/maps/search/?api=1&query='+(r.lat!=null?r.lat+','+r.lng:encodeURIComponent(place(r.w)+r.a));
+// 住所を押した時: 書いてある住所のまま Google マップで検索する(Googleに登録がない事業所でも場所が分かる)
+// ビル名・部屋番号は外れやすいので、番地まで(例: 「…町18-9ウィズ高辻通1階」→「…町18-9」)で検索する。「N丁目」は町名の一部として残す
+const street=a=>{const m=a.match(/^.*?[0-9０-９]+(?![0-9０-９]|丁目)(?:(?:番地の?|番の?|号|の|[-‐－−ー])[0-9０-９]+)*(?:番地|番|号)?/);return m?m[0]:a};
+// 元のデータで住所の頭に「京都府」「京都市」などが重なっている事業所があるので、それを外してから付け直す
+const bare=r=>{let a=r.a.replace(/^(?:京都府|京都ふ|京都(?=京都市|向日市|長岡京市))?(?:京都市)?/,'');return a.startsWith(r.w)?a.slice(r.w.length):a};
+const purl=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place(r.w)+street(bare(r)));
 const km=r=>r.km==null?'':`<span class="km">約${r.km<1?Math.round(r.km*1000/10)*10+'m':r.km.toFixed(1)+'km'}</span>`;
 
 const item=r=>{const v=V[r.id]||{};return`<li data-id="${E(r.id)}"><div class="m"><a class="nm" href="${E(url(r))}" target="_blank" rel="noopener"><strong>${E(r.n)}</strong></a><a class="adl" href="${E(purl(r))}" target="_blank" rel="noopener" aria-label="住所の場所を地図で開く">${E(r.w+' '+r.a)}</a><a class="mb" href="${E(url(r))}" target="_blank" rel="noopener"><em>地図</em></a></div>
