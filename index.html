@@ -13,6 +13,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1730);--ink:light-dark(#14193a,#eef1fb);--sub:light-dark(#4d5475,#b3bbd9);--line:light-dark(#cfd4e6,#34406b);--ai:light-dark(#1c2f7c,#1a2a6c);--soft:light-dark(#edf0fa,#1b2650);--red:light-dark(#c4122f,#ff8291);--link:light-dark(#1c2f7c,#b5c4ff);--ok:light-dark(#0b6b3a,#7fe0a8)}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.6 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid #f2a900;outline-offset:2px}
@@ -26,7 +27,7 @@ h1{font-size:clamp(26px,6vw,40px);font-weight:900;line-height:1.1;margin:0 0 4px
 #wards{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:6px}
 #wards button{background:#fff;color:#14193a;border:2px solid #fff;box-shadow:inset 0 0 0 2px #1c2f7c;border-radius:5px;height:118px;padding:8px 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-weight:900;font-size:20px;line-height:1.1}
 #wards b{writing-mode:vertical-rl;letter-spacing:.06em}
-#wards span{font-size:13px;font-weight:700;color:#4d5475}
+#wards span{font:700 13px/1.1 "Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif-condensed,sans-serif;color:#4d5475;white-space:nowrap}
 #wards button[aria-pressed=true]{background:#c4122f;color:#fff;box-shadow:inset 0 0 0 2px #fff}
 #wards button[aria-pressed=true] span{color:#fff}
 #wards button.pf{background:#f6c343;border-color:#f6c343;box-shadow:inset 0 0 0 2px #8a6200}
@@ -164,10 +165,12 @@ const item=r=>{const v=V[r.id]||{};return`<li data-id="${E(r.id)}"><div class="m
 const draw=()=>{const q=$('q').value.trim().split(/\s+/).map(nk).filter(Boolean),
  m=rows.filter(r=>q.every(x=>r.k.includes(x))&&(!onlyUnv||!V[r.id]?.v)&&(!onlyNew||NEW.has(r.id)&&(!nkSel||NK[r.id]===nkSel))),
  inS=r=>svc<0||r.s===svc,inW=r=>ward?r.w===ward:SH.has(r.w)===shiga,hit=m.filter(r=>inS(r)&&inW(r));
- const wb=w=>`<button data-w="${w}" aria-pressed="${w===ward}"><b>${w||(shiga?'滋賀全域':'京都全域')}</b><span>${m.filter(r=>inS(r)&&(w?r.w===w:SH.has(r.w)===shiga)).length}</span></button>`,
-  pb=(p,l,n)=>`<button class="pf" data-p="${p}" aria-pressed="false"><b>${l}</b><span>${n}</span></button>`;
+ const wb=w=>`<button data-w="${w}" aria-pressed="${w===ward}"><b>${w||(shiga?'滋賀全域':'京都全域')}</b>${num(m.filter(r=>inS(r)&&(w?r.w===w:SH.has(r.w)===shiga)).length)}</button>`,
+  pb=(p,l,n)=>`<button class="pf" data-p="${p}" aria-pressed="false"><b>${l}</b>${num(n)}</button>`,
+  num=n=>`<span>${n}</span>`;
  $('wards').className=shiga?'sh':'';
  $('wards').innerHTML=shiga?pb('kyoto','京都へ戻る','')+['','大津市','草津市'].map(wb).join(''):['',...KW].map(wb).join('')+pb('shiga','滋賀県',m.filter(r=>inS(r)&&SH.has(r.w)).length);
+ fitW();
  const b=(i,n)=>{const has=i<0||rows.some(r=>r.s===i);return`<button class="s${has?'':' no'}" data-s="${i}" aria-pressed="${i===svc}"><span>${E(n)}</span><i>${has?m.filter(r=>inW(r)&&(i<0||r.s===i)).length:'0件'}</i></button>`};
  const groups=[...G.map(([g,l])=>[g,l.map(([n])=>n)]),...(S.some(s=>s.other)?[['その他',S.filter(s=>s.other).map(s=>s.n)]]:[])];
  $('svc').innerHTML=b(-1,'すべての種類')+groups.map(([g,l])=>`<h3>${g}</h3>`+l.map(n=>b(S.findIndex(s=>s.n===n),n)).join('')).join('');
@@ -177,6 +180,9 @@ const draw=()=>{const q=$('q').value.trim().split(/\s+/).map(nk).filter(Boolean)
  $('more').hidden=hit.length<=lim;$('empty').hidden=!!hit.length;
  if(!hit.length)$('empty').innerHTML=onlyNew&&!onlyUnv?'<p><b>この条件では、新しく載った事業所はありません。</b></p><p>「新規だけ」を押して解除すると、すべて表示されます。</p>':onlyUnv&&rows.some(r=>inS(r)&&inW(r))?'<p><b>未訪問の施設はありません。</b></p><p>「未訪問だけ」を押して解除すると、すべて表示されます。</p>':'<p><b>当てはまる施設がありません。</b></p><p>地域を「全域」に戻すか、探す言葉を短くしてください。</p>'};
 
+// 地域ボタンの件数がボタンの幅に収まるよう、はみ出す時だけ文字を小さくする
+function fitW(){for(const s of $('wards').querySelectorAll('span')){s.style.fontSize='';const w=s.parentElement.clientWidth-6;let f=13;while(s.offsetWidth>w&&f>7){f-=.5;s.style.fontSize=f+'px'}}}
+addEventListener('resize',fitW);
 $('wards').onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.p){shiga=b.dataset.p==='shiga';ward='';nkSel='';drawK()}else ward=b.dataset.w;lim=100;draw();$('wards').querySelector('[aria-pressed=true]').focus()}};
 const narrow=matchMedia('(max-width:800px)'),fit=()=>{$('cat').open=!narrow.matches};narrow.onchange=fit;fit();
 $('svc').onclick=e=>{const b=e.target.closest('button');if(b){svc=+b.dataset.s;lim=100;draw();if(narrow.matches){$('cat').open=false;$('cat').scrollIntoView()}else $('svc').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
