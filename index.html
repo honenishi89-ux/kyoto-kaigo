@@ -54,6 +54,8 @@ h3{font-size:15px;font-weight:700;color:var(--sub);margin:16px 0 4px}
 #msg{font-weight:700;color:var(--red);margin:0 0 8px}#msg:empty{display:none}
 #list{list-style:none;margin:0;padding:0}
 #list li{border-bottom:1px solid var(--line);padding:4px 0 10px}
+/* 空白のない長い英字(施設名・住所)も折り返して、地図ボタンに重ならないように */
+#list li,#gone,#news{overflow-wrap:anywhere}
 #list .m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0 4px;color:inherit;text-decoration:none}
 #list strong{font-size:19px;font-weight:900;line-height:1.35}
 #list em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:700;font-size:15px;color:#fff;background:#c4122f;border-radius:5px;padding:10px 12px;line-height:1.2}
