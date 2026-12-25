@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""介護施設さがし(京都市・向日市・長岡京市): データ更新スクリプト
+"""介護施設さがし(京都市・向日市・長岡京市・大津市・草津市): データ更新スクリプト
 
 厚生労働省「介護サービス情報公表システム」オープンデータの最新CSVを
 全サービス分ダウンロードし、京都府の行のうち市区町村名が「京都市」で始まる行と
-「向日市」「長岡京市」の行だけを取り出して
+京都府「向日市」「長岡京市」、滋賀県「大津市」「草津市」の行だけを取り出して
 data.json に書き出します。種類ごとの件数の照合表も作ります。
 
 使い方(リポジトリの一番上のフォルダで):
@@ -39,17 +39,17 @@ OUT = ROOT / "data.json"
 REPORT = ROOT / "tools" / "counts.md"
 CACHE = ROOT / "tools" / "cache"
 WARDS = ["北区", "上京区", "左京区", "中京区", "東山区", "山科区", "下京区", "南区", "右京区", "西京区", "伏見区"]
-CITIES = ["向日市", "長岡京市"]  # 京都市以外で対象にする市(区はないので市名をそのまま地域名にする)
+# 京都市以外で対象にする市と、その府県(区はないので市名をそのまま地域名にする)
+PREF_OF = {"向日市": "京都府", "長岡京市": "京都府", "大津市": "滋賀県", "草津市": "滋賀県"}
+CITIES = list(PREF_OF)
 AREAS = WARDS + CITIES
 
 
 def area_of(pref, city):
     """対象地域なら地域名(京都市は区名、それ以外は市名)を返す。対象外なら None。"""
-    if pref and pref != "京都府":
-        return None
     if city.startswith("京都市"):
-        return city[3:].strip()
-    return city if city in CITIES else None
+        return city[3:].strip() if pref in ("", "京都府") else None
+    return city if city in PREF_OF and pref in ("", PREF_OF[city]) else None
 UA = "Mozilla/5.0 (compatible; kaigo-data-updater)"
 
 
@@ -186,7 +186,7 @@ def extract(code, text):
         if ward not in AREAS:
             print(f"  注意: 区が読めない行 {code} {city} {g(r, 'name')}", file=sys.stderr)
         a = norm(g(r, "addr"))
-        for p in ("京都府", "京都市", ward):
+        for p in ("京都府", "滋賀県", "京都市", ward):
             if a.startswith(p):
                 a = a[len(p):].strip()
         b = norm(g(r, "bldg"))
